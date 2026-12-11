@@ -1,5 +1,7 @@
 # Cyber Dec 365 — ISO/IEC 27001:2022 Audit & Gap Assessment Platform
 
+**Live Deployment (Vercel):** https://cyber-dec-365-matcom1.vercel.app
+
 **Cyber Dec 365** is a Django-powered ISO/IEC 27001:2022 audit & gap assessment demo platform featuring:
 - A dedicated **Home Hub** (`/`) with two clear operational entry points: **Audit Dashboard** and **Audit Database**.
 - **Audit Dashboard & Workspace** (`/dashboard/`, `/audits/`): live compliance score, domain radar chart, status doughnut breakdown, Major NC certification-readiness alert, inline HTMX autosave, control detail drawer with multi-file evidence upload, corrective actions (CAPA), and PDF report export.
