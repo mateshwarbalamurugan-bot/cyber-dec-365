@@ -1,13 +1,25 @@
 import os
+import tempfile
 from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
+IS_VERCEL = bool(os.getenv('VERCEL'))
+
 SECRET_KEY = os.getenv('SECRET_KEY', 'cyberdec365-fallback-key-change-in-prod')
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '*').split(',') if h.strip()]
+DEBUG = os.getenv('DEBUG', 'False' if IS_VERCEL else 'True').lower() in ('true', '1', 't')
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '*,.vercel.app').split(',') if h.strip()]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.vercel.app',
+]
+for env_host in (os.getenv('VERCEL_URL'), os.getenv('VERCEL_PROJECT_PRODUCTION_URL')):
+    if env_host:
+        CSRF_TRUSTED_ORIGINS.append(f'https://{env_host}')
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -25,6 +37,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -53,12 +66,17 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'iso_audit.wsgi.application'
-ASGI_APPLICATION = 'iso_audit.asgi.application'
+
+TEMP_DIR = Path(tempfile.gettempdir())
+DB_PATH = (TEMP_DIR / 'cyberdec365.sqlite3') if IS_VERCEL else (BASE_DIR / 'db.sqlite3')
+
+if IS_VERCEL:
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DB_PATH,
     }
 }
 
@@ -74,9 +92,10 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = (TEMP_DIR / 'media') if IS_VERCEL else (BASE_DIR / 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

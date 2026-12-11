@@ -1,0 +1,15 @@
+[project]
+name = "cyber-dec-365"
+version = "0.1.0"
+description = "Cyber Dec 365 — ISO/IEC 27001:2022 Audit & Gap Assessment Platform"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2.0,<6.0.0",
+    "xhtml2pdf>=0.2.29",
+    "openpyxl>=3.1.5",
+    "python-dotenv>=1.0.0",
+    "whitenoise>=6.8.0",
+]
+
+[tool.vercel]
+entrypoint = "iso_audit.wsgi:application"

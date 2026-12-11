@@ -8,6 +8,7 @@ Provides:
 import io
 import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Dict, Any, List
 from django.conf import settings
@@ -19,7 +20,11 @@ from audits.models import Audit, AuditResponse, CorrectiveAction
 from audits.services.scoring import calculate_compliance_score
 
 
-DEFAULT_WORKBOOK_PATH = Path(settings.BASE_DIR) / 'data' / 'CyberDec365_Audit_Database.xlsx'
+DEFAULT_WORKBOOK_PATH = (
+    Path(tempfile.gettempdir()) / 'CyberDec365_Audit_Database.xlsx'
+    if os.getenv('VERCEL')
+    else Path(settings.BASE_DIR) / 'data' / 'CyberDec365_Audit_Database.xlsx'
+)
 
 
 def export_audits_workbook(audits_qs, save_to_disk: bool = False) -> bytes:
