@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Cyber Dec 365 — ISO 27001 Audit Report ({{ audit.organization.name }})</title>
+    <style>
+        @page {
+            size: a4 portrait;
+            margin: 1.8cm 1.5cm 1.8cm 1.5cm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-size: 8pt;
+                color: #64748b;
+            }
+            @bottom-left {
+                content: "Cyber Dec 365 | Only an accredited certification body can issue ISO 27001 certification.";
+                font-size: 7.5pt;
+                color: #64748b;
+            }
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            color: #0f172a;
+            font-size: 9pt;
+            line-height: 1.4;
+        }
+        .cover-page {
+            text-align: center;
+            padding-top: 90px;
+            page-break-after: always;
+        }
+        .brand-pill {
+            background-color: #0d9488;
+            color: #ffffff;
+            font-size: 9pt;
+            font-weight: bold;
+            padding: 5px 14px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        h1 {
+            font-size: 23pt;
+            color: #0f172a;
+            margin-top: 22px;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            font-size: 11pt;
+            color: #475569;
+            margin-bottom: 36px;
+        }
+        .meta-table {
+            width: 85%;
+            margin: 30px auto 0 auto;
+            text-align: left;
+        }
+        .meta-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .meta-label {
+            font-weight: bold;
+            color: #475569;
+            width: 34%;
+        }
+        h2 {
+            color: #0f172a;
+            font-size: 14pt;
+            border-bottom: 2px solid #0d9488;
+            padding-bottom: 4px;
+            margin-top: 20px;
+            margin-bottom: 12px;
+        }
+        table.data-table {
+            width: 100%;
+            margin-top: 8px;
+            margin-bottom: 18px;
+        }
+        table.data-table th {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 8pt;
+            font-weight: bold;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        table.data-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 8pt;
+            vertical-align: top;
+        }
+        .score-box {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+        .score-val {
+            font-size: 24pt;
+            font-weight: bold;
+            color: #0d9488;
+        }
+        .badge {
+            font-weight: bold;
+            padding: 2px 6px;
+            font-size: 7.5pt;
+        }
+        .b-major { background-color: #fee2e2; color: #991b1b; }
+        .b-minor { background-color: #fef3c7; color: #92400e; }
+        .b-ofi { background-color: #e0f2fe; color: #075985; }
+        .page-break { page-break-before: always; }
+        .disclaimer {
+            margin-top: 30px;
+            padding: 10px;
+            background-color: #f1f5f9;
+            border-left: 3px solid #64748b;
+            font-size: 8pt;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="cover-page">
+        <div class="brand-pill">CYBER DEC 365 &middot; {{ audit.standard.name }}:{{ audit.standard.version }}</div>
+        <h1>Information Security Audit &amp; Gap Assessment</h1>
+        <p class="subtitle">Executive Summary, Findings Register, and Statement of Applicability</p>
+
+        <table class="meta-table">
+            <tr><td class="meta-label">Client Organization</td><td><strong>{{ audit.organization.name }}</strong></td></tr>
+            <tr><td class="meta-label">Standard</td><td>{{ audit.standard.name }}:{{ audit.standard.version }}</td></tr>
+            <tr><td class="meta-label">Scope</td><td>{{ audit.scope }}</td></tr>
+            <tr><td class="meta-label">Lead Auditor</td><td>{{ audit.auditor.get_full_name|default:audit.auditor.username }}</td></tr>
+            <tr><td class="meta-label">Assessment Date</td><td>{{ audit.start_date|date:"F d, Y" }}</td></tr>
+            <tr><td class="meta-label">Report Date</td><td>{{ today|date:"F d, Y" }}</td></tr>
+            <tr>
+                <td class="meta-label">Readiness Outcome</td>
+                <td>
+                    {% if stats.has_major_nc %}
+                        <strong style="color: #dc2626;">Not certification-ready (Major NC present)</strong>
+                    {% elif stats.is_certification_ready %}
+                        <strong style="color: #059669;">Audit-ready</strong>
+                    {% else %}
+                        <strong style="color: #0284c7;">Assessment in progress</strong>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div>
+        <h2>1. Executive Summary</h2>
+        <div class="score-box">
+            <table style="width: 100%;">
+                <tr>
+                    <td style="width: 35%;">
+                        <div style="font-size: 8pt; color: #475569;">COMPLIANCE SCORE</div>
+                        <div class="score-val">{{ stats.compliance_pct }}%</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">(No Finding + OFI) / Applicable &times; 100</div>
+                    </td>
+                    <td style="width: 65%;">
+                        Major NC: <strong>{{ stats.counts.major_nc }}</strong> &nbsp;|&nbsp;
+                        Minor NC: <strong>{{ stats.counts.minor_nc }}</strong> &nbsp;|&nbsp;
+                        OFI: <strong>{{ stats.counts.ofi }}</strong> &nbsp;|&nbsp;
+                        No Finding: <strong>{{ stats.counts.no_finding }}</strong> &nbsp;|&nbsp;
+                        N/A: <strong>{{ stats.counts.not_applicable }}</strong>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Domain</th>
+                    <th style="text-align: right;">Total</th>
+                    <th style="text-align: right;">Applicable</th>
+                    <th style="text-align: right;">Compliance %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in domain_breakdown %}
+                <tr>
+                    <td><strong>{{ d.code }}</strong> — {{ d.name }}</td>
+                    <td style="text-align: right;">{{ d.stats.total_controls }}</td>
+                    <td style="text-align: right;">{{ d.stats.applicable_count }}</td>
+                    <td style="text-align: right;"><strong>{{ d.stats.compliance_pct }}%</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="page-break">
+        <h2>2. Findings Register (NCs &amp; OFIs)</h2>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">Control</th>
+                    <th style="width: 14%;">Status</th>
+                    <th style="width: 28%;">Title</th>
+                    <th style="width: 46%;">Observation &amp; Corrective Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in findings %}
+                <tr>
+                    <td><strong>{{ f.control.control_id }}</strong></td>
+                    <td>
+                        {% if f.status == 'Major NC' %}<span class="badge b-major">Major NC</span>
+                        {% elif f.status == 'Minor NC' %}<span class="badge b-minor">Minor NC</span>
+                        {% else %}<span class="badge b-ofi">OFI</span>{% endif %}
+                    </td>
+                    <td>{{ f.control.title }}</td>
+                    <td>
+                        {{ f.comment }}
+                        {% for capa in f.corrective_actions.all %}
+                        <div style="margin-top: 3px; color: #0f766e;">CAPA [{{ capa.state }}]: {{ capa.title }} (Due: {{ capa.due_date|date:"Y-m-d" }})</div>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align: center;">No NCs or OFIs recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="page-break">
+        <h2>3. Appendix: Statement of Applicability (SoA)</h2>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">Control</th>
+                    <th style="width: 36%;">Title</th>
+                    <th style="width: 12%;">Applicable</th>
+                    <th style="width: 40%;">Justification / Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in soa_controls %}
+                <tr>
+                    <td><strong>{{ c.control.control_id }}</strong></td>
+                    <td>{{ c.control.title }}</td>
+                    <td>{% if c.applicable and c.status != 'Not Applicable' %}Yes{% else %}No{% endif %}</td>
+                    <td>
+                        {% if c.status == 'Not Applicable' %}
+                            Exclusion: {{ c.na_justification|default:"Excluded per SoA" }}
+                        {% else %}
+                            {{ c.comment|default:c.control.required_evidence }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="disclaimer">
+            <strong>Notice:</strong> Only an accredited certification body can issue ISO 27001 certification.
+        </div>
+    </div>
+</body>
+</html>

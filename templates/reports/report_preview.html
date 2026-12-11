@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Report — {{ audit.organization.name }} — Cyber Dec 365{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+    <!-- Report Action Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <a href="{% url 'audit_workspace' audit.id %}" class="text-[13px] font-medium text-slate-500 hover:text-slate-900">&larr; Back to Workspace</a>
+            <h1 class="text-[22px] font-semibold text-slate-900 mt-1">Audit Report Preview</h1>
+            <p class="text-[13px] text-slate-500">{{ audit.organization.name }} &middot; {{ audit.standard.name }}:{{ audit.standard.version }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="window.print()" class="btn-secondary">Print View</button>
+            <a href="{% url 'report_download_pdf' audit.id %}" class="btn-primary">Download PDF Report</a>
+        </div>
+    </div>
+
+    <!-- Cover Page Card -->
+    <div class="panel overflow-hidden">
+        <div class="bg-slate-900 text-white p-8 md:p-10 space-y-6 border-b-4 border-teal-600">
+            <div class="text-[13px] font-medium text-teal-400">Cyber Dec 365 &middot; {{ audit.standard.name }}:{{ audit.standard.version }}</div>
+            <h2 class="text-[26px] font-semibold leading-tight">Information Security Gap Assessment Report</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 pt-4 border-t border-slate-800 text-[13px]">
+                <div>
+                    <div class="text-slate-400 text-[12px]">Organization</div>
+                    <div class="font-semibold mt-0.5">{{ audit.organization.name }}</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 text-[12px]">Lead Auditor</div>
+                    <div class="font-semibold mt-0.5">{{ audit.auditor.get_full_name|default:audit.auditor.username }}</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 text-[12px]">Assessment Date</div>
+                    <div class="font-semibold mt-0.5 tabular-nums">{{ audit.start_date|date:"M d, Y" }}</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 text-[12px]">Report Generated</div>
+                    <div class="font-semibold mt-0.5 tabular-nums">{{ today|date:"M d, Y" }}</div>
+                </div>
+            </div>
+            <div class="text-[13px] text-slate-300">
+                <strong>Scope:</strong> {{ audit.scope }}
+            </div>
+        </div>
+
+        <div class="p-8 space-y-8">
+            <!-- Executive Summary -->
+            <div class="space-y-4">
+                <h3 class="text-[18px] font-semibold text-slate-900">1. Executive Summary</h3>
+                <div class="panel grid grid-cols-2 md:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">Compliance</div>
+                        <div class="text-[22px] font-semibold text-slate-900 tabular-nums mt-0.5">{{ stats.compliance_pct }}%</div>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">Major NC</div>
+                        <div class="text-[22px] font-semibold text-red-700 tabular-nums mt-0.5">{{ stats.counts.major_nc }}</div>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">Minor NC</div>
+                        <div class="text-[22px] font-semibold text-amber-700 tabular-nums mt-0.5">{{ stats.counts.minor_nc }}</div>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">OFI</div>
+                        <div class="text-[22px] font-semibold text-sky-700 tabular-nums mt-0.5">{{ stats.counts.ofi }}</div>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">No Finding</div>
+                        <div class="text-[22px] font-semibold text-emerald-700 tabular-nums mt-0.5">{{ stats.counts.no_finding }}</div>
+                    </div>
+                    <div class="p-4">
+                        <div class="text-[12px] text-slate-500">N/A</div>
+                        <div class="text-[22px] font-semibold text-slate-600 tabular-nums mt-0.5">{{ stats.counts.not_applicable }}</div>
+                    </div>
+                </div>
+
+                <!-- Domain Breakdown -->
+                <div class="panel overflow-x-auto">
+                    <table class="w-full text-left text-[13px] border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[12px]">
+                                <th class="px-4 py-2.5">Domain</th>
+                                <th class="px-4 py-2.5 text-right">Total</th>
+                                <th class="px-4 py-2.5 text-right">Applicable</th>
+                                <th class="px-4 py-2.5 text-right">Compliant</th>
+                                <th class="px-4 py-2.5 text-right">Compliance %</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for d in domain_breakdown %}
+                            <tr>
+                                <td class="px-4 py-2.5 font-medium text-slate-900">{{ d.code }} — {{ d.name }}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ d.stats.total_controls }}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-slate-700">{{ d.stats.applicable_count }}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-emerald-700">{{ d.stats.compliant_count }}</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-slate-900">{{ d.stats.compliance_pct }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Findings Table -->
+            <div class="space-y-3">
+                <h3 class="text-[18px] font-semibold text-slate-900">2. Findings (NCs and OFIs)</h3>
+                <div class="panel overflow-x-auto">
+                    <table class="w-full text-left text-[13px] border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[12px]">
+                                <th class="px-4 py-2.5">Control</th>
+                                <th class="px-4 py-2.5">Finding</th>
+                                <th class="px-4 py-2.5">Title</th>
+                                <th class="px-4 py-2.5">Auditor Comment</th>
+                                <th class="px-4 py-2.5">Corrective Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for f in findings %}
+                            <tr class="align-top">
+                                <td class="px-4 py-2.5 font-id font-medium text-slate-900 whitespace-nowrap">{{ f.control.control_id }}</td>
+                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                    <span class="status-pill {% if f.status == 'Major NC' %}status-major-nc{% elif f.status == 'Minor NC' %}status-minor-nc{% else %}status-ofi{% endif %}">
+                                        {{ f.status }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5 font-medium text-slate-900">{{ f.control.title }}</td>
+                                <td class="px-4 py-2.5 text-slate-700">{{ f.comment|default:"—" }}</td>
+                                <td class="px-4 py-2.5 text-[12px] text-slate-700">
+                                    {% for capa in f.corrective_actions.all %}
+                                    <div>{{ capa.title }} ({{ capa.state }})</div>
+                                    {% empty %}
+                                    <span class="text-slate-400">—</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="p-6 text-center text-slate-500">No NCs or OFIs recorded.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Statement of Applicability Appendix -->
+            <div class="space-y-3">
+                <h3 class="text-[18px] font-semibold text-slate-900">3. Appendix: Statement of Applicability (SoA)</h3>
+                <div class="panel overflow-x-auto">
+                    <table class="w-full text-left text-[13px] border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-[12px]">
+                                <th class="px-4 py-2.5">Control</th>
+                                <th class="px-4 py-2.5">Title</th>
+                                <th class="px-4 py-2.5">Applicable</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5">Justification / Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for c in soa_controls %}
+                            <tr class="align-top">
+                                <td class="px-4 py-2.5 font-id font-medium text-slate-900 whitespace-nowrap">{{ c.control.control_id }}</td>
+                                <td class="px-4 py-2.5 text-slate-900">{{ c.control.title }}</td>
+                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                    {% if c.applicable and c.status != 'Not Applicable' %}Yes{% else %}No{% endif %}
+                                </td>
+                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                    <span class="status-pill
+                                        {% if c.status == 'Major NC' %}status-major-nc
+                                        {% elif c.status == 'Minor NC' %}status-minor-nc
+                                        {% elif c.status == 'OFI' %}status-ofi
+                                        {% elif c.status == 'No Finding' %}status-no-finding
+                                        {% elif c.status == 'Not Applicable' %}status-not-applicable
+                                        {% else %}status-not-assessed{% endif %}">
+                                        {{ c.status }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5 text-[12px] text-slate-600">
+                                    {% if c.status == 'Not Applicable' %}
+                                        {{ c.na_justification|default:"Excluded per SoA" }}
+                                    {% else %}
+                                        {{ c.comment|default:c.control.required_evidence }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

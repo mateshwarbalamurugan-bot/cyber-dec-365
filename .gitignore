@@ -1,0 +1,17 @@
+# Environment & Secrets
+.env
+
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+db.sqlite3
+staticfiles/
+media/
+
+# Local verification / tooling artifacts
+.taste-skill/
+.venv/
+venv/
+*.log

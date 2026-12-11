@@ -1,0 +1,55 @@
+<div id="sticky-progress-header" class="bg-white border border-slate-200 rounded-xl p-4 sticky top-2 z-20" hx-swap-oob="true">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-[20px] font-semibold text-slate-900">{{ audit.organization.name }}</h1>
+                <span class="status-pill {% if audit.status == 'Completed' %}status-not-applicable{% elif audit.status == 'In Progress' %}status-ofi{% else %}status-minor-nc{% endif %}">
+                    {{ audit.status }}
+                </span>
+                {% if not audit.is_editable %}
+                <span class="text-[12px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Read-Only</span>
+                {% endif %}
+            </div>
+            <p class="text-[13px] text-slate-500 mt-0.5">
+                {{ audit.standard.name }}:{{ audit.standard.version }} &middot; {{ audit.scope|truncatechars:70 }}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6">
+            <div>
+                <div class="text-[12px] text-slate-500">Assessed Progress</div>
+                <div class="text-[16px] font-semibold text-slate-900 tabular-nums">
+                    {{ stats.assessed_count }} / {{ stats.total_controls }} ({{ stats.progress_pct }}%)
+                </div>
+                <div class="w-36 bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
+                    <div class="bg-teal-600 h-full rounded-full" style="width: {{ stats.progress_pct }}%"></div>
+                </div>
+            </div>
+
+            <div class="pl-4 border-l border-slate-200">
+                <div class="text-[12px] text-slate-500">Compliance Score</div>
+                <div class="text-[20px] font-semibold tabular-nums {% if stats.has_major_nc %}text-red-700{% else %}text-teal-700{% endif %}">
+                    {{ stats.compliance_pct }}%
+                </div>
+                <div class="text-[11px] font-medium {% if stats.has_major_nc %}text-red-700{% elif stats.is_certification_ready %}text-emerald-700{% else %}text-slate-500{% endif %}">
+                    {% if stats.has_major_nc %}Not certification-ready{% elif stats.is_certification_ready %}Audit-ready{% else %}In progress{% endif %}
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="{% url 'report_preview' audit.id %}" class="btn-secondary">Report Preview</a>
+
+                {% if is_auditor or is_admin %}
+                <form method="post" action="{% url 'audit_complete_toggle' audit.id %}">
+                    {% csrf_token %}
+                    {% if audit.status == 'Completed' %}
+                    <button type="submit" class="btn-secondary">Reopen Audit</button>
+                    {% else %}
+                    <button type="submit" onclick="return confirm('Mark this audit Completed and read-only?');" class="btn-navy">Mark Completed</button>
+                    {% endif %}
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

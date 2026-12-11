@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Database &amp; Lookup Bot — Cyber Dec 365{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Row -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <h1 class="text-[22px] font-semibold text-slate-900">Audit Database &amp; Lookup Bot</h1>
+            <p class="text-[14px] text-slate-500 mt-0.5">
+                Structured Excel-synced audit repository (<span class="font-id text-[12px]">CyberDec365_Audit_Database.xlsx</span>) with instant detail lookup.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'database_export_excel' %}" class="btn-primary">
+                Download Excel Workbook (.xlsx)
+            </a>
+            <a href="{% url 'audit_list' %}" class="btn-secondary">
+                Open Audit Workspace
+            </a>
+        </div>
+    </div>
+
+    <!-- Cyber Dec 365 Interactive Lookup Bot Panel -->
+    <section class="panel p-5 bg-slate-50/70">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div class="flex-1 space-y-3">
+                <div>
+                    <h2 class="text-[16px] font-semibold text-slate-900">Database Lookup Bot</h2>
+                    <p class="text-[13px] text-slate-600">
+                        Ask for any control ID, ISO domain, organization, finding status, or keyword to inspect its outlook and matching database rows.
+                    </p>
+                </div>
+
+                <form hx-get="{% url 'database_bot_query' %}"
+                      hx-target="#bot-output-panel"
+                      hx-swap="innerHTML"
+                      hx-indicator="#bot-loading"
+                      class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" name="q" id="bot-query-input" value="{{ bot_query }}"
+                           placeholder="Ask bot: e.g. A.8.2, A.5 Organizational, Major NC, encryption, CAPA..."
+                           class="flex-1 h-10 px-3.5 bg-white border border-slate-300 rounded-lg text-[14px] text-slate-900 focus:outline-none focus:border-teal-600">
+                    <button type="submit" class="btn-navy h-10 px-5">
+                        Search &amp; Outlook
+                    </button>
+                    <span id="bot-loading" class="htmx-indicator text-[13px] text-teal-700 self-center">Searching...</span>
+                </form>
+
+                <!-- Quick Query Chips -->
+                <div class="flex flex-wrap items-center gap-2 text-[12px]">
+                    <span class="text-slate-500">Quick prompts:</span>
+                    <button type="button" onclick="askBot('A.8.2')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">A.8.2</button>
+                    <button type="button" onclick="askBot('A.5 Organizational')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">A.5 Organizational</button>
+                    <button type="button" onclick="askBot('Major NC')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">Major NC</button>
+                    <button type="button" onclick="askBot('Physical')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">A.7 Physical</button>
+                    <button type="button" onclick="askBot('CAPA')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">Open CAPAs</button>
+                    <button type="button" onclick="askBot('6.1')" class="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-slate-700 hover:border-teal-600 cursor-pointer">Clause 6.1</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bot Output Area -->
+        <div id="bot-output-panel" class="mt-4">
+            {% include 'database/partials/bot_response.html' %}
+        </div>
+    </section>
+
+    <!-- Excel Sheet Tabs -->
+    <div class="border-b border-slate-200 flex items-center gap-6 text-[14px]">
+        <a href="?tab=responses{% if audit_filter %}&audit_id={{ audit_filter }}{% endif %}"
+           class="pb-2.5 font-medium {% if active_tab == 'responses' %}text-slate-900 border-b-2 border-teal-600{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+            Sheet: Control Responses ({{ total_responses_count }})
+        </a>
+        <a href="?tab=audits"
+           class="pb-2.5 font-medium {% if active_tab == 'audits' %}text-slate-900 border-b-2 border-teal-600{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+            Sheet: Audits Summary ({{ audits_with_stats|length }})
+        </a>
+        <a href="?tab=capas"
+           class="pb-2.5 font-medium {% if active_tab == 'capas' %}text-slate-900 border-b-2 border-teal-600{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+            Sheet: Corrective Actions ({{ capas_rows|length }})
+        </a>
+    </div>
+
+    {% if active_tab == 'audits' %}
+    <!-- Sheet 1: Audits Summary Table -->
+    <div class="panel overflow-x-auto">
+        <table class="w-full text-left text-[13px] border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-600 font-semibold bg-slate-50">
+                    <th class="px-4 py-2.5">Audit ID</th>
+                    <th class="px-4 py-2.5">Organization</th>
+                    <th class="px-4 py-2.5">Standard</th>
+                    <th class="px-4 py-2.5">Status</th>
+                    <th class="px-4 py-2.5 text-right">Compliance %</th>
+                    <th class="px-4 py-2.5 text-right">Major NC</th>
+                    <th class="px-4 py-2.5 text-right">Minor NC</th>
+                    <th class="px-4 py-2.5 text-right">OFI</th>
+                    <th class="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for item in audits_with_stats %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2.5 font-id text-slate-600">#{{ item.audit.id }}</td>
+                    <td class="px-4 py-2.5 font-medium text-slate-900">{{ item.audit.organization.name }}</td>
+                    <td class="px-4 py-2.5 text-slate-600">{{ item.audit.standard.name }}:{{ item.audit.standard.version }}</td>
+                    <td class="px-4 py-2.5">
+                        <span class="status-pill {% if item.audit.status == 'Completed' %}status-not-applicable{% else %}status-ofi{% endif %}">
+                            {{ item.audit.status }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-slate-900">{{ item.stats.compliance_pct }}%</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums text-red-700 font-medium">{{ item.stats.counts.major_nc }}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums text-amber-700">{{ item.stats.counts.minor_nc }}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums text-sky-700">{{ item.stats.counts.ofi }}</td>
+                    <td class="px-4 py-2.5 text-right">
+                        <a href="{% url 'audit_workspace' item.audit.id %}" class="text-teal-700 font-medium hover:underline">Workspace</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% elif active_tab == 'capas' %}
+    <!-- Sheet 3: Corrective Actions Table -->
+    <div class="panel overflow-x-auto">
+        <table class="w-full text-left text-[13px] border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 text-slate-600 font-semibold bg-slate-50">
+                    <th class="px-4 py-2.5">Control</th>
+                    <th class="px-4 py-2.5">Organization</th>
+                    <th class="px-4 py-2.5">Action Title</th>
+                    <th class="px-4 py-2.5">Owner</th>
+                    <th class="px-4 py-2.5">Due Date</th>
+                    <th class="px-4 py-2.5">State</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for ca in capas_rows %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2.5 font-id font-medium text-slate-900">{{ ca.response.control.control_id }}</td>
+                    <td class="px-4 py-2.5 text-slate-700">{{ ca.response.audit.organization.name }}</td>
+                    <td class="px-4 py-2.5 font-medium text-slate-900">{{ ca.title }}</td>
+                    <td class="px-4 py-2.5 text-slate-600">{{ ca.owner }}</td>
+                    <td class="px-4 py-2.5 tabular-nums text-slate-600">{{ ca.due_date|date:"Y-m-d" }}</td>
+                    <td class="px-4 py-2.5">
+                        <span class="status-pill {% if ca.state == 'Open' %}status-major-nc{% elif ca.state == 'In Progress' %}status-minor-nc{% else %}status-no-finding{% endif %}">
+                            {{ ca.state }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-6 text-center text-slate-500">No corrective actions found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <!-- Sheet 2: Excel-Grid Control Responses Table with Filters -->
+    <div class="space-y-3">
+        <form method="get" action="{% url 'database' %}" class="flex flex-wrap items-center gap-3 text-[13px]">
+            <input type="hidden" name="tab" value="responses">
+            <select name="audit_id" onchange="this.form.submit()" class="h-9 px-3 border border-slate-300 rounded-lg bg-white text-slate-800">
+                <option value="">All Organizations / Audits</option>
+                {% for a in audits_list %}
+                <option value="{{ a.id }}" {% if audit_filter == a.id|stringformat:"s" %}selected{% endif %}>{{ a.organization.name }} ({{ a.status }})</option>
+                {% endfor %}
+            </select>
+
+            <select name="domain" onchange="this.form.submit()" class="h-9 px-3 border border-slate-300 rounded-lg bg-white text-slate-800">
+                <option value="">All Domains</option>
+                {% for d in all_domains %}
+                <option value="{{ d.code }}" {% if domain_filter == d.code %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="status" onchange="this.form.submit()" class="h-9 px-3 border border-slate-300 rounded-lg bg-white text-slate-800">
+                <option value="">All Finding Statuses</option>
+                <option value="Major NC" {% if status_filter == 'Major NC' %}selected{% endif %}>Major NC</option>
+                <option value="Minor NC" {% if status_filter == 'Minor NC' %}selected{% endif %}>Minor NC</option>
+                <option value="OFI" {% if status_filter == 'OFI' %}selected{% endif %}>OFI</option>
+                <option value="No Finding" {% if status_filter == 'No Finding' %}selected{% endif %}>No Finding</option>
+                <option value="Not Applicable" {% if status_filter == 'Not Applicable' %}selected{% endif %}>Not Applicable</option>
+                <option value="Not Yet Assessed" {% if status_filter == 'Not Yet Assessed' %}selected{% endif %}>Not Yet Assessed</option>
+            </select>
+
+            {% if audit_filter or domain_filter or status_filter %}
+            <a href="{% url 'database' %}" class="text-teal-700 font-medium hover:underline">Reset</a>
+            {% endif %}
+        </form>
+
+        <div class="panel overflow-x-auto">
+            <table class="w-full text-left text-[13px] border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-600 font-semibold bg-slate-50">
+                        <th class="px-3 py-2.5">Organization</th>
+                        <th class="px-3 py-2.5">Domain</th>
+                        <th class="px-3 py-2.5">Control ID</th>
+                        <th class="px-3 py-2.5">Title</th>
+                        <th class="px-3 py-2.5">Status</th>
+                        <th class="px-3 py-2.5">Comment / N/A Rationale</th>
+                        <th class="px-3 py-2.5 text-right">Workspace</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in responses_rows %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ r.audit.organization.name }}</td>
+                        <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">{{ r.control.domain.code }}</td>
+                        <td class="px-3 py-2.5 font-id font-medium text-slate-900 whitespace-nowrap">{{ r.control.control_id }}</td>
+                        <td class="px-3 py-2.5 text-slate-800">{{ r.control.title }}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">
+                            <span class="status-pill
+                                {% if r.status == 'Major NC' %}status-major-nc
+                                {% elif r.status == 'Minor NC' %}status-minor-nc
+                                {% elif r.status == 'OFI' %}status-ofi
+                                {% elif r.status == 'No Finding' %}status-no-finding
+                                {% elif r.status == 'Not Applicable' %}status-not-applicable
+                                {% else %}status-not-assessed{% endif %}">
+                                {{ r.status }}
+                            </span>
+                        </td>
+                        <td class="px-3 py-2.5 text-slate-600 max-w-md truncate">
+                            {% if r.status == 'Not Applicable' and r.na_justification %}
+                                N/A: {{ r.na_justification }}
+                            {% else %}
+                                {{ r.comment|default:"—" }}
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                            <a href="{% url 'audit_workspace' r.audit_id %}?search={{ r.control.control_id }}" class="text-teal-700 font-medium hover:underline">
+                                Open
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="p-6 text-center text-slate-500">No rows match the current filter.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function askBot(text) {
+        const input = document.getElementById("bot-query-input");
+        if (input) {
+            input.value = text;
+            htmx.ajax('GET', '{% url "database_bot_query" %}?q=' + encodeURIComponent(text), {
+                target: '#bot-output-panel',
+                swap: 'innerHTML'
+            });
+        }
+    }
+</script>
+{% endblock %}

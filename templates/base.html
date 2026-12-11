@@ -1,0 +1,181 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cyber Dec 365 — ISO/IEC 27001:2022 Audit Platform{% endblock %}</title>
+
+    <!-- IBM Plex Sans & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        teal: {
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX & Chart.js (CDN) -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {% block body_layout %}
+    <div class="app-shell">
+        {% if user.is_authenticated %}
+        <!-- Tinted L-Frame Sidebar -->
+        <aside id="app-sidebar" class="app-sidebar mobile-collapsed">
+            <!-- Brand Mark & Name -->
+            <div class="flex items-center justify-between px-2 py-2 mb-4">
+                <a href="{% url 'home' %}" class="flex items-center gap-2.5 text-decoration-none">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                        <rect width="28" height="28" rx="6" fill="#0f172a"/>
+                        <path d="M8 14L12.5 18.5L20 10" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div>
+                        <div class="text-[15px] font-semibold text-slate-900 leading-tight">Cyber Dec 365</div>
+                        <div class="text-[12px] text-slate-500 leading-tight">ISO/IEC 27001:2022</div>
+                    </div>
+                </a>
+                <button type="button" onclick="document.getElementById('app-sidebar').classList.toggle('mobile-collapsed')" class="md:hidden px-2 py-1 text-xs font-medium text-slate-700 border border-slate-300 rounded">
+                    Menu
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 space-y-1">
+                <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Home Hub
+                </a>
+
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    Dashboard
+                </a>
+
+                <a href="{% url 'audit_list' %}" class="nav-link {% if 'audit' in request.resolver_match.url_name and 'corrective' not in request.resolver_match.url_name %}active{% endif %}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Audit Workspace
+                </a>
+
+                <a href="{% url 'database' %}" class="nav-link {% if 'database' in request.resolver_match.url_name %}active{% endif %}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                    Audit Database
+                </a>
+
+                <a href="{% url 'corrective_actions_list' %}" class="nav-link {% if 'corrective' in request.resolver_match.url_name %}active{% endif %}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    Corrective Actions
+                </a>
+
+                {% if is_admin %}
+                <div class="pt-4 pb-1 px-3 text-[12px] font-medium text-slate-400">
+                    Administration
+                </div>
+                <a href="/admin/" target="_blank" class="nav-link">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Admin Portal
+                </a>
+                {% endif %}
+            </nav>
+
+            <!-- User & Role Footer -->
+            <div class="sidebar-footer pt-4 mt-4 border-t border-slate-200 px-2 space-y-2">
+                <div class="flex items-center justify-between text-[13px]">
+                    <span class="font-medium text-slate-900">{{ user.username }}</span>
+                    <span class="text-[12px] font-medium text-teal-700">{{ current_profile.role|default:"User" }}</span>
+                </div>
+                {% if user_org %}
+                <div class="text-[12px] text-slate-500 truncate">{{ user_org.name }}</div>
+                {% else %}
+                <div class="text-[12px] text-slate-500">All client organizations</div>
+                {% endif %}
+                <a href="{% url 'logout' %}" class="block text-[13px] font-medium text-slate-600 hover:text-red-700 pt-1">
+                    Sign out
+                </a>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Right Column: Top Bar + Inset White Sheet -->
+        <div class="app-main-col {% if not user.is_authenticated %}pl-2{% endif %}">
+            {% if user.is_authenticated %}
+            <header class="app-topbar">
+                <!-- Quick Lookup Bot Search Bar in Top Chrome -->
+                <form method="get" action="{% url 'database' %}" class="flex-1 max-w-md flex items-center gap-2">
+                    <div class="relative w-full">
+                        <input type="text" name="q" value="{{ bot_query|default:'' }}" placeholder="Ask Database Bot: A.8.2, Major NC, Physical, Zenith..."
+                               class="w-full h-8 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-[13px] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-600">
+                        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                </form>
+
+                <div class="flex items-center gap-3 text-[13px]">
+                    <a href="{% url 'database_export_excel' %}" class="text-slate-600 hover:text-slate-900 font-medium hidden sm:inline">
+                        Export Excel
+                    </a>
+                    <span class="text-slate-300 hidden sm:inline">|</span>
+                    <a href="{% url 'home' %}" class="text-slate-600 hover:text-slate-900 font-medium">
+                        Switch Destination
+                    </a>
+                </div>
+            </header>
+            {% endif %}
+
+            <main class="app-sheet">
+                <div>
+                    <!-- Flash Messages -->
+                    {% if messages %}
+                    <div class="mb-4 space-y-2">
+                        {% for message in messages %}
+                        <div class="px-4 py-2.5 rounded-lg text-[13px] font-medium border
+                            {% if message.tags == 'error' %}bg-red-50 text-red-900 border-red-200
+                            {% elif message.tags == 'success' %}bg-emerald-50 text-emerald-900 border-emerald-200
+                            {% else %}bg-slate-50 text-slate-800 border-slate-200{% endif %}">
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% block content %}{% endblock %}
+                </div>
+
+                <!-- Mandatory Accreditation Disclaimer Footer -->
+                <footer class="mt-10 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-slate-500">
+                    <span>Cyber Dec 365 — ISO/IEC 27001:2022 Audit &amp; Gap Assessment Platform</span>
+                    <span>Only an accredited certification body can issue ISO 27001 certification.</span>
+                </footer>
+            </main>
+        </div>
+    </div>
+    {% endblock %}
+</body>
+</html>

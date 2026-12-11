@@ -1,0 +1,101 @@
+<tr id="row-{{ r.id }}" class="hover:bg-slate-50 border-b border-slate-100">
+    <!-- Control ID & Title -->
+    <td class="px-4 py-3 align-top">
+        <div class="flex items-start gap-2.5">
+            <span class="font-id text-[12px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200 flex-shrink-0">
+                {{ r.control.control_id }}
+            </span>
+            <div>
+                <div class="text-[13px] font-medium text-slate-900">{{ r.control.title }}</div>
+                <div class="text-[12px] text-slate-500 mt-0.5 line-clamp-1">{{ r.control.short_description }}</div>
+                {% if r.status == 'Not Applicable' and r.na_justification %}
+                <div class="text-[11px] text-slate-600 mt-1 bg-slate-50 px-2 py-1 rounded border border-slate-200">
+                    N/A Justification: {{ r.na_justification }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </td>
+
+    <!-- Inline Status Selector -->
+    <td class="px-4 py-3 align-top whitespace-nowrap">
+        {% if is_editable and not is_client %}
+        <form hx-post="{% url 'response_update_htmx' audit.id r.id %}"
+              hx-trigger="change"
+              hx-target="#row-{{ r.id }}"
+              hx-swap="outerHTML"
+              hx-indicator="#ind-{{ r.id }}">
+            {% csrf_token %}
+            <input type="hidden" name="comment" value="{{ r.comment }}">
+            <input type="hidden" name="na_justification" value="{{ r.na_justification }}">
+            <select name="status" class="h-8 text-[12px] font-medium rounded-lg px-2.5 border focus:outline-none focus:border-teal-600
+                {% if r.status == 'Major NC' %}bg-red-50 text-red-900 border-red-200
+                {% elif r.status == 'Minor NC' %}bg-amber-50 text-amber-900 border-amber-200
+                {% elif r.status == 'OFI' %}bg-sky-50 text-sky-900 border-sky-200
+                {% elif r.status == 'No Finding' %}bg-emerald-50 text-emerald-900 border-emerald-200
+                {% elif r.status == 'Not Applicable' %}bg-slate-100 text-slate-700 border-slate-300
+                {% else %}bg-white text-slate-600 border-slate-300{% endif %}">
+                <option value="Not Yet Assessed" {% if r.status == 'Not Yet Assessed' %}selected{% endif %}>Not Yet Assessed</option>
+                <option value="No Finding" {% if r.status == 'No Finding' %}selected{% endif %}>No Finding</option>
+                <option value="OFI" {% if r.status == 'OFI' %}selected{% endif %}>OFI</option>
+                <option value="Minor NC" {% if r.status == 'Minor NC' %}selected{% endif %}>Minor NC</option>
+                <option value="Major NC" {% if r.status == 'Major NC' %}selected{% endif %}>Major NC</option>
+                <option value="Not Applicable" {% if r.status == 'Not Applicable' %}selected{% endif %}>Not Applicable</option>
+            </select>
+            <span id="ind-{{ r.id }}" class="htmx-indicator text-[11px] text-teal-700 ml-1">Saving</span>
+        </form>
+        {% else %}
+        <span class="status-pill
+            {% if r.status == 'Major NC' %}status-major-nc
+            {% elif r.status == 'Minor NC' %}status-minor-nc
+            {% elif r.status == 'OFI' %}status-ofi
+            {% elif r.status == 'No Finding' %}status-no-finding
+            {% elif r.status == 'Not Applicable' %}status-not-applicable
+            {% else %}status-not-assessed{% endif %}">
+            {{ r.status }}
+        </span>
+        {% endif %}
+    </td>
+
+    <!-- Inline Comment Box with Autosave -->
+    <td class="px-4 py-3 align-top">
+        {% if is_editable and not is_client %}
+        <form hx-post="{% url 'response_update_htmx' audit.id r.id %}"
+              hx-trigger="keyup changed delay:700ms, blur"
+              hx-target="#row-{{ r.id }}"
+              hx-swap="outerHTML"
+              hx-indicator="#ind-c-{{ r.id }}">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="{{ r.status }}">
+            <input type="hidden" name="na_justification" value="{{ r.na_justification }}">
+            <div class="relative">
+                <input type="text" name="comment" value="{{ r.comment }}" placeholder="Add auditor observation..."
+                       class="w-full h-8 text-[12px] px-2.5 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600 text-slate-800 placeholder-slate-400">
+                <span id="ind-c-{{ r.id }}" class="htmx-indicator text-[10px] text-teal-700 absolute right-2 top-2">Saving</span>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-[12px] text-slate-700">{{ r.comment|default:"—" }}</div>
+        {% endif %}
+    </td>
+
+    <!-- Evidence & CAPA Counts -->
+    <td class="px-4 py-3 align-top text-right whitespace-nowrap tabular-nums text-[12px] text-slate-600">
+        <span>Ev: {{ r.evidence_files.count }}</span>
+        {% if r.corrective_actions.count > 0 %}
+        <span class="ml-2 text-amber-800 font-medium">CAPA: {{ r.corrective_actions.count }}</span>
+        {% endif %}
+    </td>
+
+    <!-- Details Drawer Button -->
+    <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+        <button type="button"
+                hx-get="{% url 'control_drawer' audit.id r.id %}"
+                hx-target="#drawer-content"
+                hx-swap="innerHTML"
+                onclick="openDrawer()"
+                class="btn-secondary py-1 px-2.5 text-[12px]">
+            Details
+        </button>
+    </td>
+</tr>

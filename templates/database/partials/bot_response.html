@@ -1,0 +1,108 @@
+<div class="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+    <!-- Small Outlook Summary Box -->
+    <div class="p-4 rounded-lg bg-slate-900 text-white space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="text-[15px] font-semibold text-white">{{ bot_result.outlook_title }}</h3>
+            {% if bot_result.query %}
+            <span class="text-[12px] text-teal-400 font-medium tabular-nums">{{ bot_result.total_hits }} match{{ bot_result.total_hits|pluralize:"es" }}</span>
+            {% endif %}
+        </div>
+        <p class="text-[13px] text-slate-200 leading-relaxed">{{ bot_result.outlook_summary }}</p>
+    </div>
+
+    <!-- Matched Domains -->
+    {% if bot_result.domain_cards %}
+    <div class="space-y-2">
+        <div class="text-[13px] font-semibold text-slate-800">Matching ISO Domains</div>
+        <div class="grid {% if bot_result.domain_cards|length > 1 %}grid-cols-1 md:grid-cols-2{% else %}grid-cols-1{% endif %} gap-3">
+            {% for dc in bot_result.domain_cards %}
+            <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-[13px] text-slate-900">{{ dc.domain.code }} — {{ dc.domain.name }}</span>
+                    <span class="text-[12px] text-slate-500 tabular-nums">{{ dc.control_count }} controls</span>
+                </div>
+                <div class="space-y-1">
+                    {% for s in dc.audit_scores %}
+                    <div class="flex items-center justify-between text-[12px]">
+                        <span class="text-slate-700">{{ s.org_name }}</span>
+                        <span class="tabular-nums font-medium text-slate-900">
+                            {{ s.score }}%
+                            {% if s.major_nc > 0 %}<span class="text-red-700">({{ s.major_nc }} Major NC)</span>{% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Matched Control Rows -->
+    {% if bot_result.matches %}
+    <div class="space-y-2">
+        <div class="text-[13px] font-semibold text-slate-800">Matching Control Records</div>
+        <div class="border border-slate-200 rounded-lg overflow-x-auto">
+            <table class="w-full text-left text-[12px] border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                        <th class="px-3 py-2">Org</th>
+                        <th class="px-3 py-2">Control</th>
+                        <th class="px-3 py-2">Title</th>
+                        <th class="px-3 py-2">Status</th>
+                        <th class="px-3 py-2">Required Evidence / Notes</th>
+                        <th class="px-3 py-2 text-right">Go</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in bot_result.matches %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{{ r.audit.organization.name }}</td>
+                        <td class="px-3 py-2 font-id font-medium text-slate-900 whitespace-nowrap">{{ r.control.control_id }}</td>
+                        <td class="px-3 py-2 text-slate-800">{{ r.control.title }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <span class="status-pill
+                                {% if r.status == 'Major NC' %}status-major-nc
+                                {% elif r.status == 'Minor NC' %}status-minor-nc
+                                {% elif r.status == 'OFI' %}status-ofi
+                                {% elif r.status == 'No Finding' %}status-no-finding
+                                {% elif r.status == 'Not Applicable' %}status-not-applicable
+                                {% else %}status-not-assessed{% endif %}">
+                                {{ r.status }}
+                            </span>
+                        </td>
+                        <td class="px-3 py-2 text-slate-600">
+                            {% if r.comment %}{{ r.comment }}{% else %}{{ r.control.required_evidence }}{% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                            <a href="{% url 'audit_workspace' r.audit_id %}?search={{ r.control.control_id }}" class="text-teal-700 font-medium hover:underline">Open</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Matched CAPAs -->
+    {% if bot_result.capa_cards %}
+    <div class="space-y-2">
+        <div class="text-[13px] font-semibold text-slate-800">Matching Corrective Actions</div>
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+            {% for ca in bot_result.capa_cards %}
+            <div class="px-3 py-2.5 flex items-center justify-between gap-3 text-[12px]">
+                <div>
+                    <span class="font-id font-medium text-slate-900 mr-1.5">{{ ca.response.control.control_id }}</span>
+                    <span class="font-medium text-slate-900">{{ ca.title }}</span>
+                    <span class="text-slate-500 ml-1">({{ ca.response.audit.organization.name }} &middot; Owner: {{ ca.owner }})</span>
+                </div>
+                <span class="status-pill {% if ca.state == 'Open' %}status-major-nc{% elif ca.state == 'In Progress' %}status-minor-nc{% else %}status-no-finding{% endif %}">
+                    {{ ca.state }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>

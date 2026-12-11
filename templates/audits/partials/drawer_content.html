@@ -1,0 +1,188 @@
+<div class="h-full flex flex-col justify-between bg-white">
+    <!-- Header -->
+    <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="font-id text-[12px] font-medium px-2 py-0.5 rounded bg-slate-900 text-white">{{ r.control.control_id }}</span>
+                <span class="text-[12px] text-slate-500">{{ r.control.domain.code }} &middot; {{ r.control.domain.name }}</span>
+            </div>
+            <h3 class="text-[16px] font-semibold text-slate-900 mt-2">{{ r.control.title }}</h3>
+            <p class="text-[13px] text-slate-600 mt-1">{{ r.control.short_description }}</p>
+            {% if r.control.required_evidence %}
+            <div class="mt-3 p-2.5 bg-white rounded-lg border border-slate-200 text-[12px] text-slate-700">
+                <strong>Required Evidence:</strong> {{ r.control.required_evidence }}
+            </div>
+            {% endif %}
+        </div>
+        <button type="button" onclick="closeDrawer()" aria-label="Close panel" class="px-2 py-1 text-[13px] text-slate-600 border border-slate-300 rounded bg-white hover:bg-slate-100">
+            Close
+        </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- 1. Evaluation Status -->
+        <div class="panel p-4 space-y-3">
+            <h4 class="text-[14px] font-semibold text-slate-900">Evaluation Status</h4>
+
+            {% if can_edit_status %}
+            <form hx-post="{% url 'response_update_htmx' audit.id r.id %}"
+                  hx-target="#row-{{ r.id }}"
+                  hx-swap="outerHTML"
+                  class="space-y-4">
+                {% csrf_token %}
+                <div class="grid grid-cols-2 gap-2 text-[12px]">
+                    {% for code, label in status_choices %}
+                    <label class="flex items-center gap-2 p-2 rounded-lg border cursor-pointer
+                        {% if r.status == code %}border-teal-600 bg-teal-50 font-semibold text-slate-900{% else %}border-slate-200 hover:bg-slate-50 text-slate-700{% endif %}">
+                        <input type="radio" name="status" value="{{ code }}" {% if r.status == code %}checked{% endif %}
+                               onchange="toggleNaField(this.value)" class="accent-teal-600">
+                        <span>{{ label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div id="na-field-container" class="{% if r.status != 'Not Applicable' %}hidden{% endif %} p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <label for="na_justification" class="block text-[12px] font-medium text-slate-700 mb-1">
+                        N/A Justification (Required for SoA)
+                    </label>
+                    <textarea name="na_justification" id="na_justification" rows="2"
+                              class="w-full text-[13px] p-2 border border-slate-300 rounded-md"
+                              placeholder="Explain why this control does not apply...">{{ r.na_justification }}</textarea>
+                </div>
+
+                <div>
+                    <label for="drawer_comment" class="block text-[12px] font-medium text-slate-700 mb-1">Auditor Observations</label>
+                    <textarea name="comment" id="drawer_comment" rows="3"
+                              class="w-full text-[13px] p-2 border border-slate-300 rounded-md"
+                              placeholder="Record audit evidence reviewed or gaps identified...">{{ r.comment }}</textarea>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary">Save Finding</button>
+                </div>
+            </form>
+            {% else %}
+            <div class="space-y-2 text-[13px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500">Current Status</span>
+                    <span class="status-pill
+                        {% if r.status == 'Major NC' %}status-major-nc
+                        {% elif r.status == 'Minor NC' %}status-minor-nc
+                        {% elif r.status == 'OFI' %}status-ofi
+                        {% elif r.status == 'No Finding' %}status-no-finding
+                        {% elif r.status == 'Not Applicable' %}status-not-applicable
+                        {% else %}status-not-assessed{% endif %}">
+                        {{ r.status }}
+                    </span>
+                </div>
+                {% if r.na_justification %}
+                <div class="p-2.5 bg-slate-50 rounded border border-slate-200 text-[12px] text-slate-700">
+                    <strong>N/A Justification:</strong> {{ r.na_justification }}
+                </div>
+                {% endif %}
+                <div class="p-2.5 bg-slate-50 rounded border border-slate-200 text-[12px] text-slate-700">
+                    <strong>Comment:</strong> {{ r.comment|default:"No observation recorded" }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 2. Objective Evidence -->
+        <div class="panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-[14px] font-semibold text-slate-900">Objective Evidence</h4>
+                <span class="text-[12px] text-slate-500 tabular-nums">{{ r.evidence_files.count }} file{{ r.evidence_files.count|pluralize }}</span>
+            </div>
+
+            {% if r.evidence_files.all %}
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                {% for ev in r.evidence_files.all %}
+                <div class="p-2.5 flex items-center justify-between text-[12px]">
+                    <div class="min-w-0">
+                        <a href="{{ ev.file.url }}" target="_blank" class="font-medium text-teal-700 hover:underline truncate block">{{ ev.file_name }}</a>
+                        <span class="text-[11px] text-slate-400">{{ ev.file_size|filesizeformat }} &middot; {{ ev.uploaded_by.username|default:"User" }}</span>
+                    </div>
+                    <a href="{{ ev.file.url }}" target="_blank" class="btn-secondary py-1 px-2 text-[11px]">View</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-[12px] text-slate-500 py-2">No evidence uploaded yet.</p>
+            {% endif %}
+
+            {% if can_upload_evidence %}
+            <form method="post" action="{% url 'evidence_upload' audit.id r.id %}" enctype="multipart/form-data" class="pt-3 border-t border-slate-200 space-y-2">
+                {% csrf_token %}
+                <label class="block text-[12px] font-medium text-slate-700">Upload Evidence (pdf, png, jpg, docx, xlsx &middot; max 10 MB)</label>
+                <input type="file" name="evidence_file" multiple required class="block w-full text-[12px] text-slate-600">
+                <button type="submit" class="btn-navy w-full">Upload File(s)</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- 3. Corrective Actions (CAPA) -->
+        <div class="panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-[14px] font-semibold text-slate-900">Corrective Actions (CAPA)</h4>
+                <span class="text-[12px] text-slate-500 tabular-nums">{{ r.corrective_actions.count }}</span>
+            </div>
+
+            {% if r.corrective_actions.all %}
+            <div class="space-y-2">
+                {% for capa in r.corrective_actions.all %}
+                <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-[12px] space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-900">{{ capa.title }}</span>
+                        <span class="status-pill {% if capa.state == 'Open' %}status-major-nc{% elif capa.state == 'In Progress' %}status-minor-nc{% else %}status-no-finding{% endif %}">
+                            {{ capa.state }}
+                        </span>
+                    </div>
+                    <div class="text-slate-600">Owner: {{ capa.owner }} &middot; Due: {{ capa.due_date|date:"M d, Y" }}</div>
+                    {% if capa.closure_note %}
+                    <div class="text-slate-700 bg-white p-2 rounded border border-slate-200 mt-1">{{ capa.closure_note }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if can_raise_capa %}
+            <details class="pt-2 border-t border-slate-200">
+                <summary class="text-[13px] font-medium text-teal-700 cursor-pointer">+ Raise Corrective Action</summary>
+                <form method="post" action="{% url 'raise_corrective_action' audit.id r.id %}" class="mt-3 space-y-2.5 text-[12px]">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Action Title</label>
+                        <input type="text" name="title" required value="Remediate {{ r.control.control_id }} ({{ r.status }})" class="w-full p-2 border border-slate-300 rounded">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">Owner</label>
+                            <input type="text" name="owner" required placeholder="Security Lead" class="w-full p-2 border border-slate-300 rounded">
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 mb-1">Due Date</label>
+                            <input type="date" name="due_date" required class="w-full p-2 border border-slate-300 rounded">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Create Corrective Action</button>
+                </form>
+            </details>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleNaField(val) {
+        const cont = document.getElementById('na-field-container');
+        if (cont) {
+            if (val === 'Not Applicable') {
+                cont.classList.remove('hidden');
+            } else {
+                cont.classList.add('hidden');
+            }
+        }
+    }
+</script>

@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — Cyber Dec 365{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <!-- Title Row -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <h1 class="text-[22px] font-semibold text-slate-900">Compliance Dashboard</h1>
+            <p class="text-[14px] text-slate-500 mt-0.5">
+                {% if selected_audit %}
+                    {{ selected_audit.organization.name }} &middot; {{ selected_audit.standard.name }}:{{ selected_audit.standard.version }} &middot; {{ selected_audit.status }}
+                {% else %}
+                    ISO/IEC 27001:2022 audit readiness overview
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            {% if audits_list and audits_list.count > 1 %}
+            <form method="get" action="{% url 'dashboard' %}" class="flex items-center gap-2">
+                <label for="audit_id" class="text-[13px] font-medium text-slate-600">Audit:</label>
+                <select name="audit_id" id="audit_id" onchange="this.form.submit()" class="h-9 px-3 border border-slate-300 rounded-lg text-[13px] bg-white text-slate-900 focus:outline-none focus:border-teal-600">
+                    {% for a in audits_list %}
+                    <option value="{{ a.id }}" {% if selected_audit and selected_audit.id == a.id %}selected{% endif %}>
+                        {{ a.organization.name }} ({{ a.status }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
+
+            {% if selected_audit %}
+            <a href="{% url 'audit_workspace' selected_audit.id %}" class="btn-primary">
+                Open Audit Workspace &rarr;
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not selected_audit %}
+    <div class="panel p-10 text-center">
+        <h2 class="text-[16px] font-semibold text-slate-900">No audits available</h2>
+        <p class="text-[13px] text-slate-500 mt-1 mb-4">No assessments match your current organization access.</p>
+        {% if not is_client %}
+        <a href="{% url 'audit_create' %}" class="btn-primary">Create New Audit</a>
+        {% endif %}
+    </div>
+    {% else %}
+
+    <!-- Certification Readiness Banner -->
+    {% if stats.has_major_nc %}
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="text-[14px] font-semibold text-red-900">Not certification-ready</div>
+            <p class="text-[13px] text-red-800 mt-0.5">
+                {{ stats.counts.major_nc }} open Major NC detected in {{ selected_audit.organization.name }}. All Major non-conformities must be remediated before external audit-readiness.
+            </p>
+        </div>
+        <a href="{% url 'audit_workspace' selected_audit.id %}?status=Major+NC" class="px-3.5 py-2 bg-red-700 hover:bg-red-800 text-white rounded-lg text-[13px] font-medium whitespace-nowrap">
+            Review Major NC
+        </a>
+    </div>
+    {% elif stats.is_certification_ready %}
+    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="text-[14px] font-semibold text-emerald-900">Audit-ready for external assessment</div>
+            <p class="text-[13px] text-emerald-800 mt-0.5">
+                Zero Major NCs recorded across all {{ stats.applicable_count }} applicable controls in {{ selected_audit.organization.name }}.
+            </p>
+        </div>
+        <a href="{% url 'report_preview' selected_audit.id %}" class="btn-primary whitespace-nowrap">
+            Preview Audit Report
+        </a>
+    </div>
+    {% else %}
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="text-[14px] font-semibold text-slate-900">Assessment in progress ({{ stats.progress_pct }}% evaluated)</div>
+            <p class="text-[13px] text-slate-600 mt-0.5">
+                {{ stats.assessed_count }} of {{ stats.total_controls }} controls evaluated for {{ selected_audit.organization.name }}.
+            </p>
+        </div>
+        <a href="{% url 'audit_workspace' selected_audit.id %}" class="btn-primary whitespace-nowrap">
+            Continue Assessment
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- KPI Strip (Single divided container per app-screens overview pattern) -->
+    <div class="panel grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+        <div class="p-4">
+            <div class="text-[13px] text-slate-500">Compliance Score</div>
+            <div class="text-[28px] font-normal text-slate-900 tabular-nums mt-1">{{ stats.compliance_pct }}%</div>
+            <div class="text-[12px] text-slate-500 mt-1">{{ stats.compliant_count }} / {{ stats.applicable_count }} applicable</div>
+        </div>
+        <div class="p-4">
+            <div class="text-[13px] text-slate-500">Major NC</div>
+            <div class="text-[28px] font-normal text-red-700 tabular-nums mt-1">{{ stats.counts.major_nc }}</div>
+            <div class="text-[12px] text-slate-500 mt-1">Blocks readiness</div>
+        </div>
+        <div class="p-4">
+            <div class="text-[13px] text-slate-500">Minor NC</div>
+            <div class="text-[28px] font-normal text-amber-700 tabular-nums mt-1">{{ stats.counts.minor_nc }}</div>
+            <div class="text-[12px] text-slate-500 mt-1">Action required</div>
+        </div>
+        <div class="p-4">
+            <div class="text-[13px] text-slate-500">OFI</div>
+            <div class="text-[28px] font-normal text-sky-700 tabular-nums mt-1">{{ stats.counts.ofi }}</div>
+            <div class="text-[12px] text-slate-500 mt-1">Counts as compliant</div>
+        </div>
+        <div class="p-4 col-span-2 lg:col-span-1">
+            <div class="text-[13px] text-slate-500">No Finding</div>
+            <div class="text-[28px] font-normal text-emerald-700 tabular-nums mt-1">{{ stats.counts.no_finding }}</div>
+            <div class="text-[12px] text-slate-500 mt-1">{{ stats.counts.not_applicable }} N/A excluded</div>
+        </div>
+    </div>
+
+    <!-- Main Column + Side Rail (Overview Pattern) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Main Column (8 cols): Radar & Doughnut Charts -->
+        <div class="lg:col-span-8 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Radar Chart -->
+                <div class="panel p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-[15px] font-semibold text-slate-900">Compliance % by ISO Domain</h2>
+                        <p class="text-[12px] text-slate-500">Clauses 4–10 and Annex A.5–A.8</p>
+                    </div>
+                    <div class="relative flex-1 min-h-[280px]">
+                        <canvas id="domainRadarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart -->
+                <div class="panel p-5 flex flex-col">
+                    <div class="mb-3">
+                        <h2 class="text-[15px] font-semibold text-slate-900">Control Status Breakdown</h2>
+                        <p class="text-[12px] text-slate-500">All {{ stats.total_controls }} standard controls</p>
+                    </div>
+                    <div class="relative flex-1 min-h-[280px]">
+                        <canvas id="statusDoughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Open Corrective Actions Table -->
+            <div class="panel overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                    <h2 class="text-[15px] font-semibold text-slate-900">Open Corrective Actions</h2>
+                    <a href="{% url 'corrective_actions_list' %}" class="text-[13px] font-medium text-teal-700 hover:underline">
+                        View all
+                    </a>
+                </div>
+                {% if open_capas %}
+                <div class="divide-y divide-slate-100">
+                    {% for capa in open_capas %}
+                    <div class="px-5 py-3 flex items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-id text-[12px] font-medium text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">{{ capa.response.control.control_id }}</span>
+                                <span class="text-[13px] font-medium text-slate-900 truncate">{{ capa.title }}</span>
+                            </div>
+                            <div class="text-[12px] text-slate-500 mt-0.5">
+                                Owner: {{ capa.owner }} &middot; Due {{ capa.due_date|date:"M d, Y" }}
+                            </div>
+                        </div>
+                        <span class="status-pill {% if capa.state == 'Open' %}status-major-nc{% elif capa.state == 'In Progress' %}status-minor-nc{% else %}status-no-finding{% endif %}">
+                            {{ capa.state }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-6 text-[13px] text-slate-500 text-center">No open corrective actions for this audit.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Side Rail (4 cols): Recent Activity & Quick Actions -->
+        <div class="lg:col-span-4 space-y-5">
+            <div class="panel p-5 space-y-3">
+                <h2 class="text-[15px] font-semibold text-slate-900">Workspace &amp; Exports</h2>
+                <div class="space-y-2">
+                    <a href="{% url 'audit_workspace' selected_audit.id %}" class="btn-navy w-full justify-between">
+                        <span>Assess Controls</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{% url 'database' %}?audit_id={{ selected_audit.id }}" class="btn-secondary w-full justify-between">
+                        <span>Inspect in Excel Database</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{% url 'report_preview' selected_audit.id %}" class="btn-secondary w-full justify-between">
+                        <span>Report Preview &amp; PDF</span>
+                        <span>&rarr;</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="panel overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200">
+                    <h2 class="text-[15px] font-semibold text-slate-900">Recent Activity</h2>
+                </div>
+                <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                    {% for log in recent_activity %}
+                    <div class="px-5 py-3 text-[13px]">
+                        <div class="font-medium text-slate-900">{{ log.action }}</div>
+                        <div class="text-[12px] text-slate-600 mt-0.5">{{ log.object_repr }}</div>
+                        <div class="text-[11px] text-slate-400 mt-1 tabular-nums">{{ log.timestamp|date:"M d, H:i" }} &middot; {{ log.user.username|default:"System" }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="p-6 text-[13px] text-slate-500 text-center">No activity logged yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if selected_audit %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const radarEl = document.getElementById("domainRadarChart");
+        if (radarEl) {
+            new Chart(radarEl, {
+                type: "radar",
+                data: {
+                    labels: {{ radar_labels_json|safe }},
+                    datasets: [{
+                        label: "Compliance %",
+                        data: {{ radar_data_json|safe }},
+                        backgroundColor: "rgba(13, 148, 136, 0.18)",
+                        borderColor: "#0d9488",
+                        pointBackgroundColor: "#0d9488",
+                        pointBorderColor: "#ffffff",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { stepSize: 25, font: { size: 10 }, backdropColor: "transparent" },
+                            grid: { color: "#e2e8f0" },
+                            angleLines: { color: "#e2e8f0" },
+                            pointLabels: { font: { size: 11, weight: "500" }, color: "#334155" }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        const doughnutEl = document.getElementById("statusDoughnutChart");
+        if (doughnutEl) {
+            new Chart(doughnutEl, {
+                type: "doughnut",
+                data: {
+                    labels: ["Major NC", "Minor NC", "OFI", "No Finding", "Not Applicable", "Not Yet Assessed"],
+                    datasets: [{
+                        data: {{ doughnut_data_json|safe }},
+                        backgroundColor: ["#dc2626", "#d97706", "#0284c7", "#059669", "#94a3b8", "#e2e8f0"],
+                        borderColor: "#ffffff",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "68%",
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { boxWidth: 10, padding: 10, font: { size: 11 }, color: "#475569" }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
